@@ -15,8 +15,8 @@ erlaubt.
 Auf Next R1 wird ein Featureinfo-Designer bereitgestellt, mit dem die neu als Json konfigurierte Featureinfo-Ausgabe mit einem Klick
 in einem Vorschaufenster gerendert werden kann. Das Rendering entspricht 1:1 dem Rendering im Web GIS Client.
 
-Das Rendering wird harmonisiert: Sowohl die beiden standardisierten Fälle wie der Einsatz von Jinia-Templates beziehen sich 
-auf einzelne Quellattribute und bestimmen "nur" die Ausgabe "ihres" Teilenblocks der Featureinfo-Ausgabe. Die ganze Featureinfo-Ausgabe
+Das Rendering wird harmonisiert: Sowohl die beiden standardisierten Fälle wie der Einsatz von Jinja-Templates beziehen sich 
+auf einzelne Quellattribute und bestimmen "nur" die Ausgabe "ihres" Zeilenblocks der Featureinfo-Ausgabe. Die ganze Featureinfo-Ausgabe
 wird modular aus den einzelnen Zeilenblöcken zusammengesetzt.
 
 ## Zeilenblöcke
@@ -25,9 +25,9 @@ wird modular aus den einzelnen Zeilenblöcken zusammengesetzt.
 
 ```text
 +----------------------+--------------------------------+
-| Alias                | Value                          |
+| Kapitelüberschrift                                    |
 +----------------------+--------------------------------+
-| _________________ DIVIDER ___________________________ |
+| Alias                | Value                          |
 +----------------------+--------------------------------+
 | Listalias            | Alias       | Value            |
 |                      | Alias       | Value            |
@@ -35,13 +35,15 @@ wird modular aus den einzelnen Zeilenblöcken zusammengesetzt.
 +----------------------+--------------------------------+
 ```
 
-Zeilenblocktypen (von oben nach unten, durch "DIVIDER" getrennt):
+Zeilenblocktypen (von oben nach unten):
+* Kapitelzeile (Chapter)
 * Einzelzeile (Row)
 * Zeilenblock (Block)
 
 ### Unterausprägungen des Zeilenblocks
 
-Die Zeilenblöcke können bezüglich der Aliase in drei Ausprägungen konfiguriert werden:
+Die Zeilenblöcke können bezüglich der Sichtbarkeit der Aliase in 
+drei Ausprägungen konfiguriert werden:
 * Listalias und Alias
 * Nur Alias
 * Nur Listalias
@@ -52,7 +54,7 @@ Die Zeilenblöcke können bezüglich der Aliase in drei Ausprägungen konfigurie
 |                      | Alias       | Value            |
 |                      | Alias       | Value            |
 +----------------------+--------------------------------+
-| _________________ DIVIDER ___________________________ |
+
 +----------------------+--------------------------------+
 | Alias                | Value                          |
 +----------------------+--------------------------------+
@@ -60,7 +62,7 @@ Die Zeilenblöcke können bezüglich der Aliase in drei Ausprägungen konfigurie
 +----------------------+--------------------------------+
 | Alias                | Value                          |
 +----------------------+--------------------------------+
-| _________________ DIVIDER ___________________________ |
+
 +----------------------+--------------------------------+
 | Listalias            | Value                          |
 |                      | Value                          |
@@ -72,7 +74,9 @@ Die Zeilenblöcke können bezüglich der Aliase in drei Ausprägungen konfigurie
 
 Die Renderer sind die Bindeglieder zwischen den Quellattributen und den generierten Zeilenblöcken.
 
-Einzelzeilen werden generiert mittels Simple- und ComplexRowRenderer, Zeilenblöcke mittels Simple- und ComplexBlockRenderer.
+Einzelzeilen werden generiert mittels Simple- und ComplexRowRenderer, Zeilenblöcke mittels Simple- und ComplexBlockRenderer. Kapitelüberschriften mittels ChapterRenderer.
+
+Optionale Angaben in der Konfiguration der Renderer sind gemäss Next-Konzept mit führendem Underline notiert (Beispiel _format).
 
 ### SimpleRowRenderer
 
@@ -82,10 +86,11 @@ Attributausgabekonfiguration in SIMI mit Alias und optionaler Formatierung.
 #### Config
 
 ```json
-"attributes": [
+"renderer": [
   {
-    "name": "<Name>",
-    "alias": "<Alias>",
+    "type": "SimpleRowRenderer",
+    "attribute_name": "<Name>",
+    "attribute_alias": "<Alias>",
     "_format": "Formatierungsanweisung"
   }
 ]
@@ -103,30 +108,22 @@ Attributausgabekonfiguration in SIMI mit Alias und optionaler Formatierung.
 
 Stellt Informationen aus 1-n skalaren oder verschachtelten Attributen des Features dar.
 
-#### Datenbeispiel
+#### Daten
 
 |ort_plz|strasse_hnr|
 |---|---|
 |Solothurn 4500|{<br>"strasse":"Rötihof",<br>"hnr":"15a"<br>}|
 
 
-```json
-{
-  "ortPlz": "Solothurn 4500",
-  "strasseHausnummer": {
-    "strasse": "Rötihof",
-    "hnr": "15a"
-  }
-}
-```
-
 #### Config:
 
 ```json
-"attributes": [
+"renderer": [
   {
-    "alias_tpl": "{{'Adresse'}}",
-    "value_tpl": "{{ hier weiterfahren }}",
+    "type": "ComplexRowRenderer",
+    "alias_template":"{{'Adresse'}}",
+    "value_template":"{{ 'Template, welches aus ort_plz und strasse_hnr die Ausgabe konkateniert' }}",
+    "source_attributes":["ort_plz","strasse_hnr"] 
   }
 ]
 ```
@@ -137,202 +134,209 @@ Stellt Informationen aus 1-n skalaren oder verschachtelten Attributen des Featur
 |---|---|
 |Adresse|Rötihof 15a, 4500 Solothurn|
 
-
-
-## ListRenderer
+## BlockRenderer
 
 Stellt sortierte Informationen aus einem Json-Listenfeld dar. 
 
-td: PromotedAttribute
+### SimpleBlockRenderer
 
+Stellt ausgewählte Attribute der Listenobjekte im Json-Quellattribut dar.
 
-### SimpleListRenderer
+#### Daten
 
-Stellt ausgewählte Attribute der Listenobjekte dar.
-
-Entspricht:
-* JSON Objektliste-Attribut
-
-#### Daten:
-
-```json
-{
-  "Dokumente": [
-    {"titel":"Verordnung","nr":24,"datum":"2026-05-24"},
-    {"titel":"RRB","nr":5,"datum":"2022-03-12"}
-  ]
-}
-```
+|dokumente|
+|---|
+|[<br>{<br>"titel":"Verordnung",<br>"nr":24,<br>"datum":"2026-05-24"<br>},<br>{<br>"titel":"RRB",<br>"nr":5,<br>"datum":"2022-03-12"<br>}<br>]|
 
 #### Config:
 
 ```json
-"attributes": [
+"renderer": [
   {
-    "name": "<Name>",
-    "_listalias": "<Alias>",
-    "input_attributes": [
-      {"name": "<Key1>", "_alias": "<Alias1>", "_format":"Formattierungsregel"},
-      {"name": "<Key2>", "_alias": "<Alias2>", "_format":"Formattierungsregel"}
+    "type":"SimpleBlockRenderer",
+    "attributename":"dokumente",
+    "listalias": "Dokumente",
+    "json_attributes": [
+      {"name": "nr", "_alias": "Nr", "_format":"Formattierungsregel"},
+      {"name": "datum", "_alias": "Datum", "_format":"Formattierungsregel"}
       ...
-    ],
-    "_order_tpl": "<Template, welches die Reihenfolge der darzustellenden Objekte festlegt>"
-  }
-]
-```
-
-#### Ausgabe:
-
-|Gruppenalias|Attributalias|Wert
-|---|---|---|
-|Dokumente|Nr|24|
-|Dokumente|Datum|24.5.2026|
-|Dokumente|Nr|5|
-|Dokumente|Datum|3.12.2022|
-
-Alternative Ausgaben:
-* Weglassen des Gruppenalias
-* Weglassen des Attributalias
-
-### ComplexListRenderer
-
-Kombiniert 1-n Attribute des Listenobjekts zu einer Ausgabezeile. 
-Kann eine oder mehrere Zeilen pro Objekt ausgeben. Ausgabe sortiert
-gemäss Datenquelle oder gemäss Ausgabe
-
-Entspricht:
-* JSON Listen-Attribut
-* 
-
-#### Config:
-
-```json
-"attributes": [
-  {
-    "name": "<Name>",
-    "_listalias": "<Alias>",
-    "output_attributes": [
-      {"_alias_tpl": "<Template, welches n Json-Quellattribute verarbeitet>", "value_tpl": "<Template, welches n Json-Quellattribute verarbeitet>"},
-      ...
-    ],
-    "_order_tpl": "<Template, welches die Reihenfolge der darzustellenden Objekte festlegt>"
-  }
-]
-```
-
-#### Beispiel 1
-
-```json
-{
-  "Dokumente": [
-    {"titel":"Verordnung","nr":24,"datum":"2026-05-24"},
-    {"titel":"RRB","nr":5,"datum":"2022-03-12"}
-  ]
-}
-```
-
-Beispiel mit Ausgabe einer Zeile ohne Attributalias, sortiert
-gemäss Ausgabe
-
-Ausgabe
-
-|Gruppenalias|Wert
-|---|---|
-|Dokumente|RRB Nr. 5 vom 3.12.2022|
-|Dokumente|Verordnung Nr. 24 vom 24.5.2026|
-
-Alternative Ausgaben:
-* Weglassen des Gruppenalias
-* Anzeigen des Attributalias
-
-#### Beispiel 2
-
-```json
-{
-  "Dokumente": [
-    {"titel":"Verordnung","nr":24,"datum":"2026-05-24"},
-    {"titel":"RRB","nr":5,"datum":"2022-03-12"}
-  ]
-}
-```
-
-
-
-
-## ChapterRenderer
-
-Stellt eine statische Überschrift dar
-
-## SimpleChapterRenderer
-
-
-
-## ComplexChapterRenderer
-
-
-
-
-
-
-## Todo
-
-# Beispiele
-
-## Darstellung von Stoffkonzentrationen
-
-### Daten
-
-```json
-{
-  "stoffe":[
-    {"alias":"CaCO3", "nr":15, "wert":3.45, "einheit":"mg/l"}
-  ]
-}
-```
-
-### Config:
-
-```json
-"attributes": [
-  {
-    "name": "<Name>",
-    "output_attributes": [
-      {"_alias_tpl": "alias", "value_tpl": "Konkatenierung von wert und einheit"},
     ]
   }
 ]
 ```
 
-### Ausgabe:
+Bemerkung: Auf die im folgenden ComplexBlockRenderer mögliche Angabe der
+Sortierung der Ausgabe wird hier der Einfachheit halber verzichtet.
 
-|Alias|Wert|
-|---|---|
-|CaCO3|3.45 mg/l|
+#### Ausgabe:
 
+```text
++----------------------+--------------------------------+
+| Dokumente            | Nr          | 24               |
+|                      | Datum       | 24.5.2026        |
+|                      | Nr          | 5                |
+|                      | Datum       | 12.3.2022        |
++----------------------+--------------------------------+
+```
+
+Alternative Ausgabe durch Weglassen des Json-Attributalias, falls das eine ausgewählte 
+Json-Attribut für das Ganze Json-Objekt steht (Beispielsweise bei sprechenden Schlüsseln).
+
+Config: `..."jsonAttributes":[{"name": "rrb_nr"}]...`   
+
+Ausgabe:
+
+```text
++----------------------+--------------------------------+
+| RRB's                | 24/2026                        |
+|                      | 5/2022                         |
++----------------------+--------------------------------+
+```
+
+
+### ComplexBlockRenderer
+
+Kombiniert 1-n Attribute des Listenobjekts zu einer Ausgabezeile. 
+Kann eine oder mehrere Zeilen pro Objekt ausgeben. Ausgabe sortiert
+gemäss Datenquelle oder Sortierregel.
+
+Analog zum SimpleRowRenderer werden auch hier die Ausgabezeilen ausmultipliziert
+aus:
+* Den im Json-Listenattribut enthaltenen Objekten
+* Den in der Konfiguration enthaltenen "rows"
+
+Beispiel: Aus drei Objekten im Listenattribut und zwei "rows" in der Konfiguration folgen
+sechs Ausgabezeilen.
+
+#### Konfiguration
+
+```json
+"renderer": [
+  {
+    "type":"ComplexBlockRenderer",
+    "attributename":"<Name des Json-Listenattributs, dessen Json-Objekte gerendert werden>", 
+    "_listalias":"<Name des Listen-Alias>",  
+    "rows": [
+      {
+        "_alias_template": "<Template, welches n Json-Quellattribute verarbeitet>",
+        "value_template": "<Template, welches n Json-Quellattribute verarbeitet>"
+      },
+      ...
+    ],
+    "_object_order":{
+      "template":"<Template, welches die Reihenfolge der darzustellenden Objekte festlegt>",
+      "ascending":true
+    }
+  }
+]
+```
+
+#### Beispiel 1 - Darstellung der Stoffe einer Messstelle
+
+##### Daten:
+
+|stoffe|
+|---|
+|[<br>{<br>"name":"Fe",<br>"nr":14,<br>"wert":"68",<br>"einheit":"mg/l"<br>},<br>{<br>"name":"CaCO3",<br>"nr":3489,<br>"wert":"21",<br>"einheit":"mg/l"<br>}<br>]|
+
+##### Konfig:
+
+```json
+"renderer": [
+  {
+    "type":"ComplexBlockRenderer",
+    "attributename":"stoffe", 
+    "rows": [
+      {
+        "_alias_template": "<Template, welches 'name' und 'einheit' konkateniert>",
+        "value_template": "<Template, welches das Json-Attribut 'wert' referenziert>"
+      }
+    ],
+    "_object_order":{
+      "template":"<Template, welches das Json-Attribut 'wert' referenziert>",
+      "ascending":true
+    }
+  }
+]
+```
+Bemerkung: In diesem Beispiel ist kein Listen-Alias konfiguriert
+
+##### Ausgabe:
+
+```text
++----------------------+--------------------------------+
+| CaCO3 [mg/l]         | 21                             |
++----------------------+--------------------------------+
+| Fe [mg/l]            | 68                             |
++----------------------+--------------------------------+
+```
+
+#### Beispiel 2 - Darstellung RRB Nummer und Titel
+
+##### Daten:
+
+|beschluesse|
+|---|
+|[<br>{<br>"titel":"Bauzonenplan Grossfeld",<br>"nr":"2022/65"<br>},<br>{<br>"titel":"Erschliessungsplan Rüti",<br>"nr":"2026/24"<br>}<br>]|
+
+##### Konfig:
+
+```json
+"renderer": [
+  {
+    "type":"ComplexBlockRenderer",
+    "attributename":"beschluesse", 
+    "_listalias":"Beschlüsse",
+    "rows": [
+      {
+        "value_template": "<Template, welches die Json-Attribute 'nr' und 'titel' konkateniert>"
+      }
+    ],
+    "_object_order":{
+      "template":"<Template, welches das Json-Attribut 'nr' referenziert>",
+      "ascending":false
+    }
+  }
+]
+```
+Bemerkung: In diesem Beispiel ist kein _alias_template konfiguriert.
+
+##### Ausgabe:
+
+```text
++----------------------+----------------------------------+
+| Beschlüsse           | 2026/24: Erschliessungsplan Rüti |
+|                      | 2022/65: Bauzonenplan Grossfeld  |
++----------------------+----------------------------------+
+```
+
+### ChapterRenderer
+
+Stellt eine statische Überschrift dar
+
+#### Konfig:
+
+```json
+"renderer": [
+  {
+    "type":"ChapterRenderer",
+    "chapter":"Kontaktinformationen" 
+  }
+]
+```
+#### Ausgabe:
+
+```text
++----------------------+----------------------------------+
+| Kontaktinformationen                                    |
++----------------------+----------------------------------+
+```
 
 ## Anpassung am Metamodell gegenüber SIMI
 
 Die Renderer werden als Kinder jeder einzelnen Tableview erfasst.  
 Vorteil: Zugehörigkeit und Reihenfolge der Renderer für eine Tableview sind intuitiv auf einen Blick erfassbar.
 Nachteil: Redundanz bei gleich gerenderten Attributen in mehreren Tableviews (Beispielsweise zwischen "Standorte" und "Standorte geschützt")
-
-## Fragen
-
-* Systematische Darstellung der Einheit beim Wert anstelle des Alias?
-* Alternative Lösungen für Stoffliste?
-* Abbildung von Boden Untertypen? 
-* Sortierung innerhalb der json-liste
-
-Besprechen:
-* Attribute vs. ListRendering
-* Simple vs. Complexrendering
-* Quellattributliste bei ComplexAttributeRenderer
-* Namenskonventionen _prefix für optionale, Benennung listAlias vs. alias, _tpl für die Anwendung eines Template.
-
-Fragen
-* Fehlerhandling? Ausgabe von als Wert
-* "Autoalias" ue -> ü, Grossschreiben
-* (Sortierung innerhalb Liste)
 
 
 
