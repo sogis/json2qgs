@@ -40,10 +40,10 @@ jobs:
           cd tests/docker
           docker compose up -d
 
-      - name: Setting up python 3.9
+      - name: Setting up python 3.16
         uses: actions/setup-python@v2
         with:
-            python-version: '3.9'
+            python-version: '3.16'
 
       - name: Run unittests
         run: |
