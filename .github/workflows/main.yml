@@ -37,14 +37,7 @@ jobs:
 
       - name: Start demo database and QGIS Server 4
         run: |
-          docker compose --project-name verification -f tests/docker/docker-compose.yml up -d postgis
-          docker run --detach --name verification-qgis-server \
-            --network verification_default \
-            --publish 127.0.0.1:8001:80 \
-            --volume "$PWD/tests/docker/pg_service.conf:/etc/pg_service.conf:ro" \
-            --volume "$PWD/tests/docker/volumes/qgs-resources:/io/data:ro" \
-            --env PGSERVICEFILE=/etc/pg_service.conf \
-            qgis/qgis-server:latest
+          docker compose --project-name verification -f tests/docker/docker-compose.yml up -d postgis qgis-server
 
       - name: Setting up Python 3.11
         uses: actions/setup-python@v5

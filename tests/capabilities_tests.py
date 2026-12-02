@@ -23,7 +23,7 @@ class CapabilitiesTest(unittest.TestCase):
         template_path = "qgs/"
         qgis_server_url = os.getenv(
                 "QGIS_SERVER_URL",
-                "http://127.0.0.1:8001/ows").rstrip("/")
+                "http://127.0.0.1:8001/ogc").rstrip("/")
         qgis_server_path = os.getenv(
                 "PATH_TO_QGIS_SERVER_DIRECTORY",
                 "tests/docker/volumes/qgs-resources/")
@@ -47,8 +47,9 @@ class CapabilitiesTest(unittest.TestCase):
             layers_from_config = []
 
             # Copy the generated project to qgis server
+            os.makedirs(os.path.join(qgis_server_path, qgs_name), exist_ok=True)
             qgis_project_path = os.path.join(
-                qgis_server_path, "%s.qgs" % qgs_name)
+                qgis_server_path, qgs_name, f"{qgs_name}.qgs")
             shutil.move(os.path.join(
                 dest_path, "%s.qgs" % qgs_name), qgis_project_path)
 

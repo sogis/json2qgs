@@ -410,7 +410,7 @@ Erzeugen von QGIS-Projektdateien:
 
 Umgebungsvariabeln für die Testumgebung setzen:
 
-    export QGIS_SERVER_URL=http://localhost:8001/ows
+    export QGIS_SERVER_URL=http://localhost:8001/ogc/
     export PATH_TO_QGIS_SERVER_DIRECTORY=tests/docker/volumes/qgs-resources/
 
 Tests laufen lassen:
